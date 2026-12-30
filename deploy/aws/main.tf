@@ -32,8 +32,8 @@ module "app" {
   server_paths    = ["/api/*", "/health", "/ws"]
   # Una vez al día aunque nadie entre, para que la primera visita no encuentre tanto por hacer.
   refresh = "rate(1 day)"
-  # La clave de Hugging Face es opcional: si no está guardada con ese nombre, el impacto se estima por reglas.
-  secrets = { HUGGINGFACE_API_TOKEN = "/monitor/huggingface" }
+  # La clave de Hugging Face es opcional: si no está guardada, el impacto se estima por reglas.
+  secrets = var.secrets
   environment = {
     REFRESH            = var.mode == "portafolio" ? "visit" : "loop"
     AI_TIMEOUT_SECONDS = "40"

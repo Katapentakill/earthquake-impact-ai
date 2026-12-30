@@ -4,5 +4,6 @@
   "server": { "dockerfile": "backend/Dockerfile", "context": "backend" },
   "page": { "dockerfile": "frontend/Dockerfile", "context": "frontend", "target": "page", "args": { "NEXT_PUBLIC_API_URL": "" } },
   "migrate": true,
+  "secrets": { "HUGGINGFACE_API_TOKEN": "/monitor/huggingface" },
   "ready": "/api/events/?limit=1"
 }
