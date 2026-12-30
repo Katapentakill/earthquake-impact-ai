@@ -1,0 +1,20 @@
+# Las dos bases para las pruebas, en memoria y sin guardar nada:
+#   docker compose -f tests/databases.yml up -d --wait && uv run pytest
+name: monitor-pruebas
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: monitor, POSTGRES_PASSWORD: prueba, POSTGRES_DB: monitor }
+    ports: ["127.0.0.1:55432:5432"]
+    tmpfs: /var/lib/postgresql/data
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "monitor", "-h", "127.0.0.1"], interval: 2s, timeout: 3s, retries: 30 }
+  mariadb:
+    image: mariadb:11
+    environment: { MARIADB_USER: monitor, MARIADB_PASSWORD: prueba, MARIADB_DATABASE: monitor, MARIADB_ROOT_PASSWORD: prueba }
+    ports: ["127.0.0.1:53306:3306"]
+    tmpfs: /var/lib/mysql
+    mem_limit: 400m
+    cpus: 0.5
+    healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 2s, timeout: 3s, retries: 40 }

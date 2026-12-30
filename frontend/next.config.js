@@ -1,9 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  env: {
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
-  },
-}
+  // La página es solo del navegador: se construye como archivos, y así sirve en Docker, en Vercel y en AWS.
+  output: 'export',
+};
 
-module.exports = nextConfig
+module.exports = nextConfig;

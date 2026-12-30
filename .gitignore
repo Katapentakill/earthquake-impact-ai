@@ -54,3 +54,14 @@ logs/
 
 # Docker
 docker-compose.override.yml
+
+# Terraform
+.terraform/
+*.tfstate*
+*.tfplan
+*.auto.tfvars.json
+deploy/aws/.build/
+
+# Python
+.mypy_cache/
+.ruff_cache/

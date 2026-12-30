@@ -1,4 +1,5 @@
-version: '3.8'
+# Todo junto, siempre encendido:  docker compose up -d --build   →  http://localhost:3000
+name: seismic
 
 services:
   db:
@@ -10,11 +11,10 @@ services:
       MARIADB_DATABASE: ${MARIADB_DATABASE}
       MARIADB_USER: ${MARIADB_USER}
       MARIADB_PASSWORD: ${MARIADB_PASSWORD}
-    ports:
-      - "3306:3306"
-    volumes:
-      - mariadb_data:/var/lib/mysql
-      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports: ["127.0.0.1:3306:3306"]
+    volumes: ["mariadb_data:/var/lib/mysql"]
+    mem_limit: 512m
+    cpus: 0.5
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -27,68 +27,51 @@ services:
     container_name: seismic_backend
     restart: unless-stopped
     environment:
-      HUGGINGFACE_API_TOKEN: ${HUGGINGFACE_API_TOKEN}
-      HUGGINGFACE_MODEL: ${HUGGINGFACE_MODEL}
-      MARIADB_HOST: ${MARIADB_HOST}
-      MARIADB_PORT: ${MARIADB_PORT}
-      MARIADB_DATABASE: ${MARIADB_DATABASE}
-      MARIADB_USER: ${MARIADB_USER}
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
-      USGS_API_URL: ${USGS_API_URL}
-      POLLING_INTERVAL_SECONDS: ${POLLING_INTERVAL_SECONDS}
-      FASTAPI_HOST: ${FASTAPI_HOST}
-      FASTAPI_PORT: ${FASTAPI_PORT}
-      CORS_ORIGINS: ${CORS_ORIGINS}
-      SQL_ECHO: ${SQL_ECHO:-false}
-    ports:
-      - "8000:8000"
+      DATABASE_ENGINE: mariadb
+      DATABASE_HOST: ${MARIADB_HOST:-db}
+      DATABASE_PORT: ${MARIADB_PORT:-3306}
+      DATABASE_NAME: ${MARIADB_DATABASE}
+      DATABASE_USER: ${MARIADB_USER}
+      DATABASE_PASSWORD: ${MARIADB_PASSWORD}
+      DATABASE_ECHO: ${SQL_ECHO:-false}
+      HUGGINGFACE_API_TOKEN: ${HUGGINGFACE_API_TOKEN:-}
+      HUGGINGFACE_MODEL: ${HUGGINGFACE_MODEL:-meta-llama/Llama-3.3-70B-Instruct}
+      USGS_API_URL: ${USGS_API_URL:-https://earthquake.usgs.gov/fdsnws/event/1/query}
+      POLLING_INTERVAL_SECONDS: ${POLLING_INTERVAL_SECONDS:-180}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    # A la vista de la red local, y no solo de este computador: la aplicación del celular se conecta aquí.
+    ports: ["8000:8000"]
     depends_on:
-      db:
-        condition: service_healthy
-    volumes:
-      - ./backend:/app
-      - backend_logs:/app/logs
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      db: { condition: service_healthy }
+    mem_limit: 256m
+    cpus: 0.5
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: web
+      args: { NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:-http://localhost:8000}" }
     container_name: seismic_frontend
     restart: unless-stopped
-    environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
-    ports:
-      - "3000:3000"
-    depends_on:
-      - backend
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-      - /app/.next
-    command: npm run dev
+    ports: ["3000:3000"]
+    mem_limit: 64m
+    cpus: 0.25
 
+  # La aplicación del celular, solo si se pide:  docker compose --profile mobile up -d
   mobile:
+    profiles: ["mobile"]
     build: ./mobile
     container_name: seismic_mobile
     restart: unless-stopped
     environment:
-      # The app derives the API address from the Expo host (mobile/lib/direccion.ts); EXPO_PUBLIC_API_URL only overrides it.
-      # LAN_IP is your PC's address on the local network: Expo advertises it in the QR code (the container cannot know it).
+      # La aplicación encuentra el servidor sola (mobile/lib/direccion.ts). LAN_IP es la dirección de este computador en la red local.
       EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-}
       REACT_NATIVE_PACKAGER_HOSTNAME: ${LAN_IP:-}
       EXPO_PACKAGER_HOSTNAME: ${LAN_IP:-}
-    ports:
-      - "8081:8081"
-    depends_on:
-      - backend
-    volumes:
-      - ./mobile:/app
-      - /app/node_modules
-      - /app/.expo
+    ports: ["8081:8081"]
+    volumes: ["./mobile:/app", "/app/node_modules", "/app/.expo"]
     stdin_open: true
     tty: true
 
 volumes:
   mariadb_data:
-    driver: local
-  backend_logs:
-    driver: local

@@ -1,50 +1,17 @@
 import axios from 'axios';
-import { EventsResponse, EventWithImpacts, Statistics } from '@/types';
+import type { EventsResponse, EventWithImpacts } from '@/types';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+/** Dónde está el servidor. Vacía, la página y el servidor comparten dirección (así es en AWS). */
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 
-const api = axios.create({
-  baseURL: API_URL,
-  timeout: 30000,
-});
+// Un servidor dormido puede tardar casi un minuto en contestar la primera vez.
+const api = axios.create({ baseURL: API_URL, timeout: 65_000 });
+
+/** Cómo entrega el servidor lo nuevo: por WebSocket, o preguntándole cada cierto rato. */
+export type Avisos = 'ws' | 'poll';
 
 export const eventsApi = {
-  getEvents: async (params?: {
-    limit?: number;
-    offset?: number;
-    min_magnitude?: number;
-    max_magnitude?: number;
-    start_date?: string;
-    end_date?: string;
-  }): Promise<EventsResponse> => {
-    const response = await api.get('/api/events/', { params });
-    return response.data;
-  },
-
-  getEventDetail: async (eventId: string): Promise<EventWithImpacts> => {
-    const response = await api.get(`/api/events/${eventId}`);
-    return response.data;
-  },
-
-  getEventsByCountry: async (
-    countryName: string,
-    params?: { limit?: number; offset?: number }
-  ): Promise<any> => {
-    const response = await api.get(`/api/events/country/${countryName}`, { params });
-    return response.data;
-  },
-
-  getStatistics: async (days: number = 30): Promise<Statistics> => {
-    const response = await api.get('/api/events/stats/summary', {
-      params: { days },
-    });
-    return response.data;
-  },
-
-  triggerProcessing: async (): Promise<any> => {
-    const response = await api.post('/api/events/process');
-    return response.data;
-  },
+  getEvents: async (params?: { limit?: number; start_date?: string }): Promise<EventsResponse> => (await api.get('/api/events/', { params })).data,
+  getEventDetail: async (eventId: string): Promise<EventWithImpacts> => (await api.get(`/api/events/${eventId}`)).data,
+  getAvisos: async (): Promise<Avisos> => ((await api.get('/health')).data.live === 'poll' ? 'poll' : 'ws'),
 };
-
-export default api;

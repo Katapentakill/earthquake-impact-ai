@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { eventsApi } from '@/lib/api';
-import WebSocketClient from '@/lib/websocket';
+import { cadaRato, escuchar } from '@/lib/enVivo';
 import { useAhora, useMontado, useTema } from '@/lib/hooks';
 import { FILTROS_INICIALES, filtrarEventos, mayorEvento, resumir } from '@/lib/seismic';
 import type { Filtros } from '@/lib/seismic';
@@ -23,7 +23,9 @@ const SeismicMap = dynamic(() => import('@/components/SeismicMap'), {
   loading: () => <div className="mapa-wrap esqueleto" aria-busy="true" aria-label="Cargando el mapa" />,
 });
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+// Si la primera carga demora más que esto, el servidor está despertando: se dice, en vez de dejar la pantalla en silencio.
+const DEMORA_NORMAL_MS = 3_000;
+const INTENTOS_AL_ABRIR = 3;
 
 export default function Home() {
   const { tema, elegir: elegirTema } = useTema();
@@ -34,12 +36,13 @@ export default function Home() {
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_INICIALES);
   const [eventos, setEventos] = useState<SeismicEvent[]>([]);
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>('cargando');
+  const [despertando, setDespertando] = useState(false);
   const [ultimaCarga, setUltimaCarga] = useState<number | null>(null);
   const [conectado, setConectado] = useState(false);
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [enfoque, setEnfoque] = useState<Enfoque | null>(null);
 
-  const cargar = useCallback(async () => {
+  const cargar = useCallback(async (intentos = 1) => {
     try {
       // La API entrega fechas UTC sin zona: se le pasa el inicio del período en el mismo formato.
       const desde = new Date(Date.now() - PERIODOS[periodo].horas * 3600e3).toISOString().slice(0, 19);
@@ -48,6 +51,11 @@ export default function Home() {
       setEstado('listo');
       setUltimaCarga(Date.now());
     } catch (error) {
+      if (intentos > 1) {
+        await new Promise((seguir) => setTimeout(seguir, DEMORA_NORMAL_MS));
+        await cargar(intentos - 1);
+        return;
+      }
       console.error('No se pudieron cargar los sismos:', error);
       setEstado((e) => (e === 'listo' ? e : 'error'));
     }
@@ -55,29 +63,28 @@ export default function Home() {
 
   // Carga al abrir y al cambiar de período; luego, cada 3 minutos (lo mismo que consulta el backend al USGS).
   useEffect(() => {
-    cargar();
-    const id = setInterval(cargar, 3 * 60 * 1000);
-    return () => clearInterval(id);
+    cargar(INTENTOS_AL_ABRIR);
+    return cadaRato(cargar, 3 * 60 * 1000);
   }, [cargar]);
 
-  // Aviso en tiempo real de sismos nuevos.
   useEffect(() => {
-    const ws = new WebSocketClient(`${API_URL.replace(/^http/, 'ws')}/ws`);
-    ws.onStatus(setConectado);
-    ws.onMessage((mensaje) => {
-      if (mensaje.type === 'new_earthquake') cargar();
-    });
-    ws.connect();
-    return () => ws.disconnect();
-  }, [cargar]);
+    if (estado !== 'cargando') return;
+    const id = setTimeout(() => setDespertando(true), DEMORA_NORMAL_MS);
+    return () => {
+      clearTimeout(id);
+      setDespertando(false);
+    };
+  }, [estado]);
+
+  // Aviso de sismos nuevos.
+  useEffect(() => escuchar(cargar, setConectado), [cargar]);
 
   // Mientras algún sismo espera su estimación (la IA puede tardar), se vuelve a mirar cada pocos segundos: el aviso por
   // WebSocket es lo normal, esto cubre que se pierda.
   const hayEstimando = eventos.some((e) => e.estimando);
   useEffect(() => {
     if (!hayEstimando) return;
-    const id = setInterval(cargar, 4000);
-    return () => clearInterval(id);
+    return cadaRato(cargar, 4000);
   }, [hayEstimando, cargar]);
 
   const visibles = useMemo(() => filtrarEventos(eventos, filtros), [eventos, filtros]);
@@ -103,8 +110,13 @@ export default function Home() {
       <main id="contenido" className="wrap">
         {estado === 'error' && (
           <div className="error-banner" role="alert">
-            No se pudo conectar con el servidor ({API_URL}). Revisa que el backend esté encendido.
-            <button type="button" className="link" onClick={cargar}>Reintentar</button>
+            No se pudo conectar con el servidor.
+            <button type="button" className="link" onClick={() => { setEstado('cargando'); cargar(INTENTOS_AL_ABRIR); }}>Reintentar</button>
+          </div>
+        )}
+        {despertando && (
+          <div className="error-banner" role="status">
+            Despertando el servidor… La primera visita puede tardar hasta un minuto.
           </div>
         )}
 

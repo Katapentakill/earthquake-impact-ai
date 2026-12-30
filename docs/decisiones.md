@@ -8,7 +8,7 @@ Registro de lo que se decidió al rediseñar el proyecto (noviembre de 2026) y p
 2. **Un solo acento, sin degradados.** La interfaz original usaba degradados azul y morado. Ahora hay un acento (ámbar quemado en claro, ámbar claro en oscuro) y todo lo demás sale de los neutros.
 3. **La escala de magnitud es la misma en los dos temas** (verde azulado, ámbar, naranja, rojo) y cada insignia trae su propio color de texto, elegido para que el contraste pase en ambos fondos.
 4. **El mapa conserva las teselas de OpenStreetMap y las tiñe por tema** con un filtro CSS (sepia suave en crema, invertido y atenuado en oscuro). No se cambió de proveedor: así no hay una dependencia nueva ni una clave. Para un despliegue público habría que usar un proveedor con sus propios términos.
-5. **Gráficos propios en SVG.** Sin librería de gráficos: la lógica de las series se prueba en Node. `recharts` y `react-leaflet` siguen en `package.json` pero ya no se usan.
+5. **Gráficos propios en SVG.** Sin librería de gráficos: la lógica de las series se prueba en Node.
 6. **Interfaz en español.** El README ya estaba en español y la interfaz en inglés. Los nombres de lugar siguen en inglés porque vienen así del USGS.
 7. **El mapa abre mostrando el mundo y no se reencuadra** cuando llegan sismos o se filtra, para no quitarle al usuario la vista que eligió. Solo se acerca cuando se elige un sismo desde la tabla o el gráfico; el clic en el mapa solo selecciona.
 8. **Una selección compartida.** Mapa, gráfico, tabla y panel muestran el mismo sismo. Si el elegido deja de cumplir los filtros, el panel pasa al de mayor magnitud.
@@ -60,3 +60,13 @@ Registro de lo que se decidió al rediseñar el proyecto (noviembre de 2026) y p
 42. **Las pantallas miran la marca de la lista, que se actualiza con el WebSocket, no solo la del detalle.** En el móvil, el detalle abierto se quedaba con los datos viejos y no se enteraba; ahora vuelve a pedirse cuando la lista dice que el sismo empezó o terminó de estimarse, y cada 4 segundos mientras está pendiente.
 43. **El aviso por WebSocket pasó a ser responsabilidad del procesador** y ya no de la consulta periódica: así lo envían igual la consulta cada 3 minutos y el procesamiento manual (`POST /api/events/process`), que antes no avisaba.
 44. **Una respuesta ilegible de la IA se vuelve a pedir (hasta 3 veces) antes de caer a las reglas, y el prompt prohíbe las comillas dobles dentro de los textos.** La primera comparación de modelos fue con 3 sismos y dio JSON válido siempre; con más llamadas apareció el fallo real: Llama dejaba una comilla doble sin escapar dentro del razonamiento (`Expecting ':' delimiter`) y el backend usaba las reglas aunque la IA sí podía responder. Tardar unos segundos más no importa (la interfaz muestra la rueda de carga); estimar por reglas cuando la IA puede darla, sí. Medido después del cambio: 12 llamadas, 12 con IA, una ilegible reintentada.
+
+## El servidor por módulos (30-dic-2026)
+
+43. **Se grabó lo que respondía el servidor anterior antes de rehacerlo** (`backend/tests/contract/recorded.json`: 33 respuestas y los avisos en vivo). El nuevo tiene que responder igual. Dos cambios a propósito: `/health` ya no dice dónde está la base, porque la página es pública, y agrega `live`.
+44. **Los turnos viven en la base y no en la memoria** (reemplaza el registro de la decisión 41). Un sismo está «estimándose» mientras no tenga impactos, y quien lo toma lo deja marcado por 5 minutos. Así dos servidores no estiman el mismo, y uno que se corta a la mitad no lo deja perdido.
+45. **La base es PostgreSQL o MariaDB, por configuración.** Supabase y AWS hablan PostgreSQL; Docker sigue con MariaDB. Las pruebas que usan una base corren en las dos.
+46. **Un servidor que duerme revisa el USGS cuando alguien abre la página.** Pide desde la última vez que quedó completo, así no se pierde ningún sismo aunque pasen días (30 como máximo). Los que faltan por estimar con IA se hacen de a uno en los pedidos siguientes, para no dejar esperando a quien mira.
+47. **La IA tiene un tope diario** (`AI_DAILY_LIMIT`). Pasado el tope se estima por reglas: con la página abierta a todos, nadie puede gastar los créditos.
+48. **Con la pestaña oculta la página no pregunta nada.** Una pestaña olvidada mantendría despiertos al servidor y a la base.
+49. **La página se construye como archivos.** Era solo del navegador: no necesita un servidor propio, y así sirve en Caddy, en Vercel y en S3.

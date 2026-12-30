@@ -1,12 +1,12 @@
 # Monitor sísmico global: sismos del USGS con estimación de impacto
 
 ![Licencia](https://img.shields.io/badge/licencia-MIT-a63f14)
-![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.11-009688)
+![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12-009688)
 ![Next.js](https://img.shields.io/badge/Next.js-14-000000)
-![MariaDB](https://img.shields.io/badge/MariaDB-11-003545)
+![Bases](https://img.shields.io/badge/PostgreSQL%20%7C%20MariaDB-16%20%7C%2011-003545)
 ![Expo](https://img.shields.io/badge/Expo-54-000020)
 
-Un tablero que sigue casi en tiempo real los sismos del mundo de magnitud 4,5 o más. Un backend en **FastAPI** consulta el catálogo del **USGS** cada 3 minutos, guarda cada evento en **MariaDB**, estima su impacto (muertes, heridos, pérdidas y nivel de destrucción) y avisa al navegador por **WebSocket**. La interfaz en **Next.js** lo muestra como mapa, tarjetas de resumen, gráficos y tabla, y un cliente móvil en **Expo** muestra los mismos datos.
+Un tablero que sigue casi en tiempo real los sismos del mundo de magnitud 4,5 o más. Un backend en **FastAPI** consulta el catálogo del **USGS** cada 3 minutos, guarda cada evento en **PostgreSQL** o **MariaDB**, estima su impacto (muertes, heridos, pérdidas y nivel de destrucción) y avisa al navegador por **WebSocket**. La interfaz en **Next.js** lo muestra como mapa, tarjetas de resumen, gráficos y tabla, y un cliente móvil en **Expo** muestra los mismos datos.
 
 > English: [README.md](README.md)
 
@@ -24,9 +24,11 @@ La interfaz original tenía degradados azul y morado sobre fondo blanco, estaba 
 
 | Habilidad | Dónde mirar |
 |---|---|
-| Backend asíncrono con FastAPI y SQLAlchemy 2.0, una tarea periódica y un WebSocket | [`backend/app/main.py`](backend/app/main.py), [`backend/app/routes/`](backend/app/routes) |
-| Llamar a un LLM para obtener JSON estructurado, con una estimación de respaldo por reglas que es una función pura y probada | [`backend/app/inference/huggingface_client.py`](backend/app/inference/huggingface_client.py), [`backend/app/services/respaldo.py`](backend/app/services/respaldo.py) |
-| Modelo de datos en MariaDB: eventos e impactos por país | [`backend/app/models/seismic_event.py`](backend/app/models/seismic_event.py), [`backend/init.sql`](backend/init.sql) |
+| Servidor FastAPI por módulos, al estilo de NestJS: controladores, servicios e inyección por constructor, con una prueba que vigila la estructura | [`backend/src/`](backend/src), [`test_structure.py`](backend/tests/repo/test_structure.py) |
+| Herramientas intercambiables por configuración: dos bases de datos, dos formas de avisar lo nuevo y un modelo de IA opcional, cada una detrás de un contrato | [`backend/src/connectors/`](backend/src/connectors) |
+| Infraestructura como código: la misma imagen corre en Docker, en Railway y en AWS con Terraform | [`deploy/`](deploy), [DEPLOYMENT.md](DEPLOYMENT.md) |
+| Llamar a un LLM para obtener JSON estructurado, con un tope diario y una estimación de respaldo por reglas, en funciones puras y probadas | [`backend/src/modules/impact/`](backend/src/modules/impact) |
+| Modelo de datos y migraciones, que también ponen al día una base de la versión anterior | [`backend/alembic/`](backend/alembic) |
 | Diseño de interfaz: dos temas de color a partir de variables (un crema atenuado y un oscuro cálido), sin degradados | [`frontend/src/app/globals.css`](frontend/src/app/globals.css) |
 | Un mapa Leaflet cuyas teselas siguen el tema, en React con props tipadas | [`frontend/src/components/SeismicMap.tsx`](frontend/src/components/SeismicMap.tsx) |
 | Visualización de datos en SVG propio (sin librería de gráficos) | [`frontend/src/components/Charts.tsx`](frontend/src/components/Charts.tsx) |
@@ -34,7 +36,7 @@ La interfaz original tenía degradados azul y morado sobre fondo blanco, estaba 
 | Accesibilidad: contraste de texto de al menos 4,5:1 medido por script en los dos temas, uso completo con teclado | [`tools/capturas/verificar_ui.js`](tools/capturas/verificar_ui.js) |
 | Un cliente móvil en Expo (React Native): cuatro pestañas y una pantalla de detalle, los mismos temas, alertas en vivo por WebSocket y la dirección de la API calculada por una función probada en lugar de escrita en el código | [`mobile/`](mobile) |
 | Docker Compose con base de datos con chequeo de salud | [`docker-compose.yml`](docker-compose.yml) |
-| Pruebas: 39 en Python (`pytest`), 20 en la interfaz web y 30 en el cliente móvil (`node:test`; 20 de ellas vuelven a correr las pruebas de lógica de la web contra la copia del móvil), chequeo de tipos y compilaciones de producción | [`backend/tests/`](backend/tests), [`frontend/tests/`](frontend/tests), [`mobile/tests/`](mobile/tests) |
+| Pruebas: 81 en Python (`pytest`; las que usan una base corren en las dos), 20 en la interfaz web y 30 en el cliente móvil (`node:test`; 20 de ellas vuelven a correr las pruebas de lógica de la web contra la copia del móvil), chequeo de tipos y compilaciones de producción | [`backend/tests/`](backend/tests), [`frontend/tests/`](frontend/tests), [`mobile/tests/`](mobile/tests) |
 
 ## Pantallas
 
@@ -63,12 +65,12 @@ Requisitos: Docker con Compose.
 git clone https://github.com/Katapentakill/earthquake-impact-ai.git
 cd earthquake-impact-ai
 copy .env.example .env        # y cambia las dos contraseñas de la base de datos
-docker compose up -d db backend frontend
+docker compose up -d --build
 ```
 
 Abre **http://localhost:3000**. La API queda en http://localhost:8000 (documentación interactiva en `/docs`). Los primeros eventos aparecen en menos de un minuto, cuando el backend ya consultó al USGS.
 
-- `docker-compose.yml` también define un servicio `mobile` (Expo) para el cliente del celular (pon `LAN_IP` en `.env`, ver [DEPLOYMENT.md](DEPLOYMENT.md)); no forma parte de los comandos de arriba. La forma más simple de probar el cliente móvil es `npx expo start` dentro de [`mobile/`](mobile/README.md): la app encuentra la API sola.
+- `docker-compose.yml` también define un servicio de Expo para el cliente del celular, que se enciende con `--profile mobile` (ver [DEPLOYMENT.md](DEPLOYMENT.md)). La forma más simple de probarlo es `npx expo start` dentro de [`mobile/`](mobile/README.md): la app encuentra la API sola.
 - `NEXT_PUBLIC_API_URL` debe ser una dirección que **el navegador** pueda alcanzar (`http://localhost:8000`). `http://backend:8000` solo existe dentro de la red de Docker.
 - Si el puerto 8000 está ocupado, publica el backend en otro y ajusta `NEXT_PUBLIC_API_URL` y `CORS_ORIGINS` en consecuencia.
 
@@ -89,7 +91,7 @@ flowchart LR
     C --> D{¿hay modelo de IA?}
     D -->|sí| E[Hugging Face, JSON estructurado]
     D -->|no| F[estimación por reglas, atenuada por profundidad]
-    E --> G[(MariaDB)]
+    E --> G[(PostgreSQL o MariaDB)]
     F --> G
     G --> H[API REST y WebSocket]
     H --> I[Next.js: mapa, tarjetas, gráficos, tabla]
@@ -97,8 +99,8 @@ flowchart LR
 
 1. **Ingesta.** Una tarea en segundo plano pide al USGS los eventos nuevos de magnitud 4,5 o más.
 2. **Radio.** El radio afectado crece con la magnitud y baja con la profundidad (acotado entre 10 y 5.000 km).
-3. **Estimación.** Con modelo, responde en JSON con el detalle por país y su razonamiento. Sin modelo, `estimacion_respaldo` escala muertes, heridos y pérdidas según la clase de profundidad (superficial, intermedia, profunda) y baja el nivel de destrucción si el sismo no es superficial.
-4. **Almacenamiento.** El evento se guarda *antes* de pedir su estimación, así que las interfaces lo muestran enseguida con una rueda de carga («Estimando el impacto…») mientras la IA trabaja, lo que puede tardar varios segundos. Los impactos por país van a MariaDB cuando la estimación está lista; `GET /api/events/` devuelve el nivel más alto de cada evento, las sumas, si la estimación salió de reglas o de la IA, y `estimando` mientras está pendiente.
+3. **Estimación.** Con modelo, responde en JSON con el detalle por país y su razonamiento. Sin modelo, `estimate_by_rules` escala muertes, heridos y pérdidas según la clase de profundidad (superficial, intermedia, profunda) y baja el nivel de destrucción si el sismo no es superficial.
+4. **Almacenamiento.** El evento se guarda *antes* de pedir su estimación, así que las interfaces lo muestran enseguida con una rueda de carga («Estimando el impacto…») mientras la IA trabaja, lo que puede tardar varios segundos. Los impactos por país van a la base cuando la estimación está lista; `GET /api/events/` devuelve el nivel más alto de cada evento, las sumas, si la estimación salió de reglas o de la IA, y `estimando` mientras está pendiente.
 5. **En vivo.** Cada evento nuevo se anuncia dos veces por WebSocket, al guardarlo y cuando su estimación está lista, y la página recarga su lista; mientras algo está pendiente vuelve a mirar cada pocos segundos, y de todos modos la recarga cada 3 minutos.
 
 ![El panel mientras la IA estima](docs/img/estimando-web.png)
@@ -120,8 +122,9 @@ npm test                # 20 pruebas de la lógica de la interfaz (Node 22.6 o s
 npm run typecheck       # TypeScript
 npm run build           # compilación de producción
 cd ..\backend
-pip install -r requirements-dev.txt
-python -m pytest        # 39 pruebas: la estimación, el resumen de impactos, la lectura de la respuesta de la IA y el registro de sismos en estimación
+uv sync
+docker compose -f tests/databases.yml up -d --wait
+uv run pytest           # 81 pruebas: las reglas, la estructura, las respuestas grabadas y, en las dos bases, los turnos y las migraciones
 cd ..\mobile
 npm install
 npm test                # 30 pruebas del cliente móvil (lógica compartida, resolvedor de direcciones, ajustes)
@@ -141,7 +144,7 @@ GitHub Actions está configurado en [`.github/workflows/ci.yml`](.github/workflo
 - **La IA y las reglas no coinciden, y ninguna está validada.** Para el sismo de magnitud 6,5 a 598 km la IA estimó 15 muertes (un modelo de 70B, una corrida, 23 de noviembre de 2026) y las reglas 3. Ninguna se comparó con reportes reales de víctimas, y un modelo de lenguaje puede citar hechos que no verificó (escribió «similar al terremoto de 2010 en Vanuatu» sin fuente). El camino con IA se ejecutó con tres sismos y dos modelos, y una vez de punta a punta por la consulta periódica y la interfaz; no ha corrido por mucho tiempo, y los créditos gratuitos de Inference Providers son limitados.
 - **Los nombres de lugar vienen del USGS, en inglés** («221 km NE of Bitung, Indonesia»).
 - **Las teselas del mapa son de OpenStreetMap.** Sirven para desarrollo; un despliegue público debería usar un proveedor con sus propios términos.
-- **La lista de conexiones WebSocket vive en la memoria de un solo proceso**, así que no escala a varias réplicas del backend.
+- **La lista de conexiones WebSocket vive en la memoria de un solo proceso**: con varias réplicas, cada una avisa solo a quienes la miran. El trabajo sí se reparte, a través de la base.
 - **El cliente móvil se comprobó en un navegador y se compiló para Android e iOS, pero nunca se abrió en un teléfono.** No se han visto su mapa nativo, sus gestos ni su rendimiento; ver [sus límites](mobile/README.md#honest-limits). Las alertas son en vivo solo con la app abierta (sin notificaciones push).
 - La interfaz está solo en español.
 
@@ -149,8 +152,9 @@ GitHub Actions está configurado en [`.github/workflows/ci.yml`](.github/workflo
 
 | Ruta | Qué es |
 |---|---|
-| `backend/app/` | App FastAPI: rutas, modelos, servicios (USGS, radio, procesamiento, estimación por reglas, resumen de impactos), cliente de Hugging Face |
-| `backend/tests/` | Pruebas pytest de las funciones puras |
+| `backend/src/` | Servidor FastAPI: `core/`, `connectors/` (una carpeta por herramienta) y `modules/` (earthquakes, impact, live, monitoring) |
+| `backend/tests/` | Las reglas, la estructura, las respuestas grabadas y las dos bases |
+| `deploy/` | AWS con Terraform, y Railway |
 | `frontend/src/` | Interfaz Next.js: `app/` (página y estilos), `components/`, `lib/` (lógica, formatos, hooks) |
 | `frontend/tests/` | Pruebas `node:test` |
 | `mobile/` | Cliente móvil Expo: `app/` (pantallas), `components/`, `lib/` (datos, resolvedor de direcciones, lógica copiada de la web), `tests/` |

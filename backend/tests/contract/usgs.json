@@ -1,0 +1,141 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "us7000aaa1",
+   "properties": {
+    "mag": 4.6,
+    "place": "45 km W of Antofagasta, Chile",
+    "time": 1798582205000
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -70.123,
+     -23.456,
+     12.3
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "us7000aaa2",
+   "properties": {
+    "mag": 5.4,
+    "place": "30 km N of Calama, Chile",
+    "time": 1798567200000
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -68.6,
+     -21.9,
+     117.396
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "us7000aaa3",
+   "properties": {
+    "mag": 6.5,
+    "place": "Ovalle, Chile",
+    "time": 1798428630000
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -71.2,
+     -30.6,
+     10
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "us7000aaa4",
+   "properties": {
+    "mag": 6.5,
+    "place": "Fiji region",
+    "time": 1798372800000
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -178.4,
+     -18.2,
+     601
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "us7000aaa5",
+   "properties": {
+    "mag": 7.4,
+    "place": "near the east coast of Honshu, Japan",
+    "time": 1797749183000
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     142.4,
+     38.1,
+     20
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "us7000aaa6",
+   "properties": {
+    "mag": 7.4,
+    "place": "eastern New Guinea region, Papua New Guinea",
+    "time": 1796864523000
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     147.1,
+     -5.5,
+     150
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "us7000aaa7",
+   "properties": {
+    "mag": 8.1,
+    "place": "off the east coast of Kamchatka, Russia",
+    "time": 1793614272000
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     160.2,
+     52.5,
+     35
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "us7000aaa8",
+   "properties": {
+    "mag": 4.9,
+    "place": "Island of Hawaii, Hawaii",
+    "time": 1798502400000
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -155.2,
+     19.3,
+     70
+    ]
+   }
+  }
+ ]
+}

@@ -15,8 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # el proyecto no versiona package-lock.json
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -30,9 +29,10 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      # las pruebas son de funciones puras: solo necesitan pytest, no FastAPI ni la base de datos
-      - run: pip install pytest
-      - run: python -m pytest
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check . && uv run mypy
+      - run: docker compose -f tests/databases.yml up -d --wait
+      - run: uv run pytest
+        env:
+          REQUIRE_DATABASES: '1'
