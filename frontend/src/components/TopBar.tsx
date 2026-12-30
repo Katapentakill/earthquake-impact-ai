@@ -28,7 +28,7 @@ export default function TopBar({ tema, onTema, conectado, ultimaCarga, ahora }: 
         <div className="spacer" />
         <div className="estado">
           <span className={`live ${conectado ? '' : 'off'}`} role="status">
-            <i aria-hidden="true" /> {conectado ? 'En vivo' : 'Reconectando…'}
+            <i aria-hidden="true" /> {conectado ? 'En vivo' : 'Conectando…'}
           </span>
           <span className="hora num">{ultimaCarga ? `Actualizado ${fmtRelativo(ultimaCarga, ahora)}` : 'Cargando…'}</span>
         </div>
