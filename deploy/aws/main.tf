@@ -17,7 +17,7 @@ provider "aws" {
 }
 
 module "app" {
-  source          = "git::https://github.com/Katapentakill/cloud-modules.git//modules/app?ref=v1.0.3"
+  source          = "git::https://github.com/Katapentakill/cloud-modules.git//modules/app?ref=v1.0.4"
   name            = "monitor"
   mode            = var.mode
   region          = var.region
