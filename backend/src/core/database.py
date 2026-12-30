@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from sqlalchemy import Engine, MetaData, text
+from sqlalchemy import Connection, Engine, MetaData, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -40,6 +40,7 @@ def build_engine(connector: DatabaseConnector, settings: DatabaseSettings, *, ke
 
 
 _current: ContextVar[Session | None] = ContextVar("unit_of_work", default=None)
+_held: ContextVar[Connection | None] = ContextVar("connection", default=None)
 
 
 @Injectable()
@@ -49,7 +50,7 @@ class Database:
     def __init__(self, settings: DatabaseSettings, connector: DatabaseConnector) -> None:
         self.settings = settings
         self.engine = build_engine(connector, settings)
-        self._factory = sessionmaker(bind=self.engine, expire_on_commit=False)
+        self._factory = sessionmaker(expire_on_commit=False)
 
     @contextmanager
     def unit_of_work(self) -> Iterator[Session]:
@@ -58,7 +59,7 @@ class Database:
         if existing is not None:
             yield existing
             return
-        session = self._factory()
+        session = self._factory(bind=_held.get() or self.engine)
         token = _current.set(session)
         try:
             yield session
@@ -69,6 +70,22 @@ class Database:
         finally:
             _current.reset(token)
             session.close()
+
+    @contextmanager
+    def one_connection(self) -> Iterator[None]:
+        """Todas las transacciones del bloque usan la misma conexión. Cada una guarda por su cuenta.
+
+        Abrir una cuesta hasta medio segundo si la base está lejos, y con `DATABASE_POOL=none` ninguna se reutiliza.
+        """
+        if _held.get() is not None:
+            yield
+            return
+        with self.engine.connect() as connection:
+            token = _held.set(connection)
+            try:
+                yield
+            finally:
+                _held.reset(token)
 
     @property
     def session(self) -> Session:

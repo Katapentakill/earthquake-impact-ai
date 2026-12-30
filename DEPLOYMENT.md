@@ -19,7 +19,7 @@ El mismo código corre en tres lugares. Cambian las variables de entorno, no el 
 | `DATABASE_ENGINE` | `postgres` o `mariadb` | `postgres` |
 | `DATABASE_URL`, o `DATABASE_HOST`, `_PORT`, `_NAME`, `_USER` y `_PASSWORD` | Dónde está la base | Obligatoria |
 | `DATABASE_SSL` | `off`, `require` o `verify` | `off` |
-| `DATABASE_POOL` | `keep` guarda las conexiones; `none` las cierra tras cada pedido, para que la base se duerma | `keep` |
+| `DATABASE_POOL` | `keep` guarda las conexiones; `none` las cierra tras cada pedido, para que Aurora se duerma | `keep` |
 | `DATABASE_AUTH` | `password`, o `iam` en AWS | `password` |
 | `REFRESH` | `loop` revisa el USGS solo; `visit`, cuando alguien abre la página | `loop` |
 | `LIVE` | `ws` o `poll` | `ws` |
@@ -42,8 +42,8 @@ Una base creada con una versión anterior se sigue usando: al encender se le agr
 
 ## Vercel, Railway y Supabase
 
-1. **Supabase:** crear el proyecto y copiar la dirección de «Session pooler». La directa solo funciona por IPv6, y Railway no la alcanza.
-2. **Railway:** un servicio desde este repositorio, con `backend` como carpeta raíz y `/deploy/railway/railway.json` como archivo de configuración. Variables: `DATABASE_URL`, `DATABASE_SSL=require`, `DATABASE_POOL=none`, `REFRESH=visit`, `LIVE=poll`, `CORS_ORIGINS` con la dirección de Vercel y, si se quiere, la clave de la IA.
+1. **Supabase:** crear el proyecto y correr [`deploy/railway/database.sql`](deploy/railway/database.sql), que entrega la dirección de la base. Usa «Session pooler» porque la conexión directa solo funciona por IPv6, y Railway no la alcanza.
+2. **Railway:** un servicio desde este repositorio, con `/backend` como carpeta raíz y `/health` como revisión de salud. Las variables están en [`deploy/railway/variables.env`](deploy/railway/variables.env); aparte se agregan `DATABASE_URL` y, si se quiere, la clave de la IA. El plan gratuito duerme el servidor solo y lo deja en California.
 3. **Vercel:** un proyecto con `frontend` como carpeta raíz y `NEXT_PUBLIC_API_URL` con la dirección de Railway.
 
 ## AWS

@@ -38,11 +38,12 @@ class EventsController:
         end_date: str | None = None,
     ) -> dict[str, Any]:
         start, end = _moment(start_date, "start_date"), _moment(end_date, "end_date")
-        self.monitoring.on_visit()
-        with self.database.unit_of_work():
-            return self.catalog.page(
-                limit=limit, offset=offset, min_magnitude=min_magnitude, max_magnitude=max_magnitude, start=start, end=end
-            )
+        with self.database.one_connection():
+            self.monitoring.on_visit()
+            with self.database.unit_of_work():
+                return self.catalog.page(
+                    limit=limit, offset=offset, min_magnitude=min_magnitude, max_magnitude=max_magnitude, start=start, end=end
+                )
 
     @Post("/process", summary="Buscar sismos nuevos ahora")
     @WithoutTransaction()

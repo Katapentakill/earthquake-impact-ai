@@ -6,7 +6,7 @@ import json
 from datetime import timedelta
 from pathlib import Path
 
-from sqlalchemy import inspect, text
+from sqlalchemy import event, inspect, text
 
 from src.connectors import database_connector
 from src.core.config import DatabaseSettings
@@ -107,6 +107,16 @@ def test_sleeping_a_visit_looks_for_quakes_and_the_next_ones_estimate_one_by_one
     assert (waiting(), model.asked) == (7, 1)
     assert (waiting(), model.asked) == (6, 2)
     assert len(usgs.asked) == 1
+
+
+def test_a_visit_opens_only_one_connection(start: Start) -> None:
+    client, *_ = start()
+    opened: list[object] = []
+    event.listen(get(client, Database).engine, "connect", lambda connection, _: opened.append(connection))
+    first = client.get("/api/events/").json()["events"]
+    assert (len(first), sum(e["estimando"] for e in first), len(opened)) == (8, 0, 1)
+    client.get("/api/events/")
+    assert len(opened) == 2
 
 
 def test_always_on_a_visit_does_nothing_by_itself(start: Start) -> None:

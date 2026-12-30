@@ -52,8 +52,9 @@ class MonitoringService:
 
     def run(self, at_most_every: timedelta = BY_HAND) -> list[str]:
         """Una vuelta completa. Entrega los sismos que quedaron estimados."""
-        self.check(at_most_every)
-        return self.estimate_pending()
+        with self.database.one_connection():
+            self.check(at_most_every)
+            return self.estimate_pending()
 
     def on_visit(self) -> None:
         """Alguien abrió la lista. Con el servidor siempre encendido no hace nada: ya hay un reloj que revisa.

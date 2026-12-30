@@ -36,7 +36,7 @@ La interfaz original tenía degradados azul y morado sobre fondo blanco, estaba 
 | Accesibilidad: contraste de texto de al menos 4,5:1 medido por script en los dos temas, uso completo con teclado | [`tools/capturas/verificar_ui.js`](tools/capturas/verificar_ui.js) |
 | Un cliente móvil en Expo (React Native): cuatro pestañas y una pantalla de detalle, los mismos temas, alertas en vivo por WebSocket y la dirección de la API calculada por una función probada en lugar de escrita en el código | [`mobile/`](mobile) |
 | Docker Compose con base de datos con chequeo de salud | [`docker-compose.yml`](docker-compose.yml) |
-| Pruebas: 81 en Python (`pytest`; las que usan una base corren en las dos), 20 en la interfaz web y 30 en el cliente móvil (`node:test`; 20 de ellas vuelven a correr las pruebas de lógica de la web contra la copia del móvil), chequeo de tipos y compilaciones de producción | [`backend/tests/`](backend/tests), [`frontend/tests/`](frontend/tests), [`mobile/tests/`](mobile/tests) |
+| Pruebas: 83 en Python (`pytest`; las que usan una base corren en las dos), 20 en la interfaz web y 30 en el cliente móvil (`node:test`; 20 de ellas vuelven a correr las pruebas de lógica de la web contra la copia del móvil), chequeo de tipos y compilaciones de producción | [`backend/tests/`](backend/tests), [`frontend/tests/`](frontend/tests), [`mobile/tests/`](mobile/tests) |
 
 ## Pantallas
 
@@ -124,7 +124,7 @@ npm run build           # compilación de producción
 cd ..\backend
 uv sync
 docker compose -f tests/databases.yml up -d --wait
-uv run pytest           # 81 pruebas: las reglas, la estructura, las respuestas grabadas y, en las dos bases, los turnos y las migraciones
+uv run pytest           # 83 pruebas: las reglas, la estructura, las respuestas grabadas y, en las dos bases, los turnos y las migraciones
 cd ..\mobile
 npm install
 npm test                # 30 pruebas del cliente móvil (lógica compartida, resolvedor de direcciones, ajustes)

@@ -70,3 +70,4 @@ Registro de lo que se decidió al rediseñar el proyecto (noviembre de 2026) y p
 47. **La IA tiene un tope diario** (`AI_DAILY_LIMIT`). Pasado el tope se estima por reglas: con la página abierta a todos, nadie puede gastar los créditos.
 48. **Con la pestaña oculta la página no pregunta nada.** Una pestaña olvidada mantendría despiertos al servidor y a la base.
 49. **La página se construye como archivos.** Era solo del navegador: no necesita un servidor propio, y así sirve en Caddy, en Vercel y en S3.
+50. **Una visita usa una sola conexión a la base,** aunque haga varias transacciones. Con el servidor en California y la base en Virginia, abrir una por paso llevaba la primera visita a 29 segundos.

@@ -36,7 +36,7 @@ The original interface had blue and purple gradients on a white background, was 
 | Accessibility: text contrast of at least 4.5:1 measured by script in both themes, full keyboard use | [`tools/capturas/verificar_ui.js`](tools/capturas/verificar_ui.js) |
 | A phone client in Expo (React Native): four tabs and a detail screen, the same themes, live alerts over the WebSocket, and the API address worked out by a tested function instead of written in the code | [`mobile/`](mobile) |
 | Docker Compose with a health-checked database | [`docker-compose.yml`](docker-compose.yml) |
-| Tests: 81 in Python (`pytest`; those that use a database run on both), 20 in the web interface and 30 in the phone client (`node:test`; 20 of those re-run the web's logic tests against the phone's copy), type checks and production builds | [`backend/tests/`](backend/tests), [`frontend/tests/`](frontend/tests), [`mobile/tests/`](mobile/tests) |
+| Tests: 83 in Python (`pytest`; those that use a database run on both), 20 in the web interface and 30 in the phone client (`node:test`; 20 of those re-run the web's logic tests against the phone's copy), type checks and production builds | [`backend/tests/`](backend/tests), [`frontend/tests/`](frontend/tests), [`mobile/tests/`](mobile/tests) |
 
 ## Screens
 
@@ -124,7 +124,7 @@ npm run build           # production build
 cd ..\backend
 uv sync
 docker compose -f tests/databases.yml up -d --wait
-uv run pytest           # 81 tests: the rules, the structure, the recorded answers and, on both databases, turns and migrations
+uv run pytest           # 83 tests: the rules, the structure, the recorded answers and, on both databases, turns and migrations
 cd ..\mobile
 npm install
 npm test                # 30 tests of the phone client (shared logic, address resolver, settings)
